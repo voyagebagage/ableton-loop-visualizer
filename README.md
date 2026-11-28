@@ -38,7 +38,7 @@ No Ableton? `bun run dev:web` and open `http://localhost:5173/?demo`.
 
 | Command | What |
 |---|---|
-| `bun run check` | Typecheck |
+| `bun run check` | Typecheck with Bun's built-in checker (`bun check`, ~20× faster than `tsc`) |
 | `bun run test` | Unit tests (OSC codec, timing, color, loop lengths) |
 | `bun run audit` | Dependency vulnerability gate |
 | `bun run deploy:web` | Build and deploy the public demo to Cloudflare |
