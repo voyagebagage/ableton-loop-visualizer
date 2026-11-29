@@ -34,14 +34,12 @@ function readStoredPin(): string {
 	}
 }
 
-function askPin(locked: boolean): boolean {
+function askPin(): boolean {
 	const entered = window.prompt(
-		locked
-			? "Too many wrong PINs. Wait a minute, then enter the PIN shown in Loop View on your Mac."
-			: "Enter the PIN shown in Loop View on your Mac.",
-	);
+		"Enter the PIN shown in Loop View on your Mac (5 wrong tries lock you out for a minute).",
+	)?.trim();
 	if (!entered) return false;
-	pin = entered.trim();
+	pin = entered;
 	try {
 		localStorage.setItem(PIN_KEY, pin);
 	} catch {}
