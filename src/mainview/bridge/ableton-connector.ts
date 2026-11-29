@@ -1,4 +1,4 @@
-import { createWSClient, type WSClient } from "./ws-client";
+import { createWSClient, type PinAuth, type WSClient } from "./ws-client";
 import { setPosition, clearPositions } from "./position-buffer";
 import { transport } from "../stores/transport-store";
 import {
@@ -17,9 +17,9 @@ let slotResyncTimer: ReturnType<typeof setInterval> | null = null;
 
 const SLOT_RESYNC_INTERVAL = 1500;
 
-export function connectToAbleton(wsUrl: string) {
+export function connectToAbleton(wsUrl: string, auth: PinAuth) {
 	if (client) client.disconnect();
-	client = createWSClient(wsUrl);
+	client = createWSClient(wsUrl, auth);
 	client.onMessage(handleMessage);
 	client.connect();
 }

@@ -3,8 +3,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { createOSCBridge } from "./osc-bridge";
 import { createLANServer } from "./lan-server";
-
-
+import { createPin } from "./pin-gate";
 
 const DEV_SERVER_PORT = 5173;
 const DEV_SERVER_URL = `http://localhost:${DEV_SERVER_PORT}`;
@@ -26,11 +25,15 @@ async function getMainViewUrl(): Promise<string> {
 	return "views://mainview/index.html";
 }
 
+// The window shows the PIN; LAN browsers must type it before they can send OSC.
+const pin = createPin();
 const url = await getMainViewUrl();
 
 new BrowserWindow({
 	title: "Loop View",
 	url,
+	// Injected, not in the URL: views:// treats ?query and #hash as part of the file name.
+	preload: `window.loopViewPin = "${pin}";`,
 	frame: {
 		width: 900,
 		height: 650,
@@ -45,6 +48,7 @@ const bridge = createOSCBridge({
 	oscSendPort: 11000,
 	oscReceivePort: 11001,
 	wsPort: 3001,
+	pin,
 });
 bridge.start();
 
@@ -59,4 +63,4 @@ const lan = createLANServer({
 });
 
 lan.start();
-console.log("Loop View started!");
+console.log(`Loop View started! iPad PIN: ${pin}`);

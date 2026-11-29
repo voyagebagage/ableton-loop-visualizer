@@ -30,7 +30,7 @@ flowchart LR
 
 1. Install [AbletonOSC](https://github.com/ideoforms/AbletonOSC) (Live 11+) and select it under **Settings → Link, Tempo & MIDI → Control Surface**.
 2. `bun install && bun run start` — the desktop window connects to Live.
-3. On an iPad on the same Wi-Fi, open `http://<your-mac-ip>:3000`. The LAN server has no authentication yet — use it on a network you trust (#22).
+3. On an iPad on the same Wi-Fi, open `http://<your-mac-ip>:3000` and enter the PIN shown in the desktop window. It changes every launch; 5 wrong tries lock that device out for a minute.
 
 No Ableton? `bun run dev:web` and open `http://localhost:5173/?demo`.
 

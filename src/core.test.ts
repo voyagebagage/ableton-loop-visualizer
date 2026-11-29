@@ -7,6 +7,7 @@ import {
 	dimColor,
 } from "./mainview/utils/color";
 import { nextLoopLength } from "./mainview/bridge/clip-commands";
+import { createPin, createPinGate } from "./bun/pin-gate";
 
 test("OSC encode/decode round-trips ints, floats, strings and blobs", () => {
 	const msg = {
@@ -41,4 +42,19 @@ test("loop length cycles 1/16 → 8 bars and wraps", () => {
 	expect(nextLoopLength(32)).toBe(0.25);
 	expect(nextLoopLength(6)).toBe(8); // non-standard length snaps up
 	expect(nextLoopLength(64)).toBe(0.25);
+});
+
+test("PIN gate: accepts the PIN, locks an IP out after 5 wrong tries", () => {
+	expect(createPin()).toMatch(/^\d{6}$/);
+	let t = 0;
+	const check = createPinGate("123456", () => t);
+	expect(check("a", null)).toBe("missing");
+	expect(check("a", "123456")).toBe("ok");
+	for (let i = 0; i < 4; i++) expect(check("a", "000000")).toBe("wrong");
+	expect(check("a", "000000")).toBe("wrong"); // 5th wrong try starts the lockout
+	expect(check("a", "123456")).toBe("locked"); // even the right PIN waits
+	expect(check("b", "123456")).toBe("ok"); // other devices unaffected
+	t = 60_001;
+	expect(check("a", "123456")).toBe("ok");
+	expect(check("a", "é")).toBe("wrong"); // multibyte input must not throw
 });

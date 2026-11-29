@@ -77,6 +77,12 @@ main {
 	color: #6bff6b;
 }
 
+.lan-pin {
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	color: #aaa;
+}
+
 .connection-status.demo {
 	background: #3a2a12;
 	color: #ffb627;

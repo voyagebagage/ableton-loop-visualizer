@@ -21,8 +21,38 @@ const isDemo =
 	import.meta.env.VITE_DEMO === "1" ||
 	new URLSearchParams(window.location.search).has("demo");
 
+// The desktop window gets the PIN injected by the Bun process; LAN browsers ask once and remember it.
+const PIN_KEY = "loopview.pin";
+const desktopPin = window.loopViewPin ?? null;
+let pin = desktopPin ?? readStoredPin();
+
+function readStoredPin(): string {
+	try {
+		return localStorage.getItem(PIN_KEY) ?? "";
+	} catch {
+		return "";
+	}
+}
+
+function askPin(locked: boolean): boolean {
+	const entered = window.prompt(
+		locked
+			? "Too many wrong PINs. Wait a minute, then enter the PIN shown in Loop View on your Mac."
+			: "Enter the PIN shown in Loop View on your Mac.",
+	);
+	if (!entered) return false;
+	pin = entered.trim();
+	try {
+		localStorage.setItem(PIN_KEY, pin);
+	} catch {}
+	return true;
+}
+
 export const settings = {
 	isDemo,
 	wsUrl,
 	setWsUrl,
+	desktopPin,
+	pin: () => pin,
+	askPin,
 };
