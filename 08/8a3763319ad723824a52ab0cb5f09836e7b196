@@ -1,0 +1,23 @@
+README.md
+  s_f9e26d315fabb1::t_7498155ef384e8 33
+src/mainview/stores/settings-store.ts
+  s_f9e26d315fabb1::t_7498155ef384e8 37,39-40,42
+src/mainview/bridge/ws-client.ts
+  s_f9e26d315fabb1::t_7498155ef384e8 16,20,61-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "088a3763319ad723824a52ab0cb5f09836e7b196",
+  "prompts": {},
+  "sessions": {
+    "s_f9e26d315fabb1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d51abaa-c7e4-43a4-9751-8b6b11c9ff6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "voyagebagage <voyagebagageao@gmail.com>"
+    }
+  }
+}
