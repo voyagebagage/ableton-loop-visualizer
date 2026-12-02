@@ -32,7 +32,10 @@ export function createLANServer(config: LANServerConfig): LANServer {
 			console.log(`[LAN Server] 404: ${pathname}`);
 			return new Response("Not Found", { status: 404 });
 		}
-		return new Response(file);
+		// index.html must revalidate, or Safari keeps running an old build; hashed assets can cache.
+		return pathname === "/index.html"
+			? new Response(file, { headers: { "Cache-Control": "no-cache" } })
+			: new Response(file);
 	}
 
 	function start() {
