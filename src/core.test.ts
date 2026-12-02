@@ -8,6 +8,7 @@ import {
 } from "./mainview/utils/color";
 import { nextLoopLength } from "./mainview/bridge/clip-commands";
 import { createPin, createPinGate } from "./bun/pin-gate";
+import { computeCellLayouts, getPillHitRect, type ClipRenderData } from "./mainview/canvas/renderer";
 
 test("OSC encode/decode round-trips ints, floats, strings and blobs", () => {
 	const msg = {
@@ -68,4 +69,13 @@ test("PIN gate: accepts the PIN, locks an IP out after 5 wrong tries", () => {
 	t = 60_001;
 	expect(check("a", "123456")).toBe("ok");
 	expect(check("a", "é")).toBe("wrong"); // multibyte input must not throw
+});
+
+test("grid: 64 clips on 900×600 never overlap rings or pills between cells", () => {
+	const clips = Array.from({ length: 64 }, (_, i) => ({ trackIndex: i % 8, sceneIndex: i >> 3 }) as ClipRenderData);
+	for (const cell of computeCellLayouts(900, 600, clips)) {
+		const pill = getPillHitRect(cell);
+		expect(cell.cy - cell.outerRadius).toBeGreaterThanOrEqual(cell.cellY);
+		expect(pill.y + pill.h).toBeLessThanOrEqual(cell.cellY + cell.cellHeight);
+	}
 });

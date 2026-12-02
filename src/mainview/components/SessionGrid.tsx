@@ -3,7 +3,6 @@ import {
 	startRenderLoop,
 	createMockState,
 	simulatePlayback,
-	computeCellLayouts,
 	getPillHitRect,
 	type ClipRenderData,
 	type RendererState,
@@ -17,6 +16,7 @@ import { cycleLoopLength, toggleClip } from "../bridge/clip-commands";
 export default function SessionGrid() {
 	let canvasRef!: HTMLCanvasElement;
 	let cleanupRender: (() => void) | null = null;
+	let shownState: RendererState | null = null;
 
 	function buildLiveState(): RendererState {
 		const clips: ClipRenderData[] = [];
@@ -59,10 +59,10 @@ export default function SessionGrid() {
 		const x = e.clientX - rect.left;
 		const y = e.clientY - rect.top;
 
-		const state = buildLiveState();
-		const layouts = computeCellLayouts(rect.width, rect.height, state.clips);
+		const state = shownState;
+		if (!state?.layouts) return;
 
-		for (const [i, cell] of layouts.entries()) {
+		for (const [i, cell] of state.layouts.entries()) {
 			const pill = getPillHitRect(cell);
 			if (
 				x >= pill.x &&
@@ -93,9 +93,11 @@ export default function SessionGrid() {
 
 			if (isConnected && trackCount > 0) {
 				const state = buildLiveState();
+				shownState = state;
 				cleanupRender = startRenderLoop(canvasRef, state);
 			} else {
 				const mockState = createMockState();
+				shownState = mockState;
 				const stopSimulation = simulatePlayback(mockState, 120);
 				const stopRender = startRenderLoop(canvasRef, mockState);
 				cleanupRender = () => {
@@ -113,10 +115,12 @@ export default function SessionGrid() {
 	});
 
 	return (
-		<canvas
-			ref={canvasRef}
-			class="session-canvas"
-			onClick={handleCanvasClick}
-		/>
+		<div class="session-scroll">
+			<canvas
+				ref={canvasRef}
+				class="session-canvas"
+				onClick={handleCanvasClick}
+			/>
+		</div>
 	);
 }

@@ -18,6 +18,8 @@ export interface ClipRenderData {
 export interface RendererState {
 	clips: ClipRenderData[];
 	positions: Map<string, number>;
+	// Layouts of the last drawn frame, so taps hit exactly what's on screen.
+	layouts?: CellLayout[];
 }
 
 export interface CellLayout {
@@ -39,6 +41,11 @@ const RING_MARGIN_BOTTOM = 40;
 const PILL_HIT_WIDTH = 80;
 const PILL_HIT_HEIGHT = 28;
 const PILL_HIT_TOP_OFFSET = 6;
+const MIN_RADIUS = 30;
+// Smallest cell that fits a MIN_RADIUS ring and its pill; below this cells
+// would overlap, so the grid grows taller and scrolls instead.
+const MIN_CELL_HEIGHT =
+	MIN_RADIUS * 2 + RING_MARGIN_TOP + RING_MARGIN_BOTTOM + CELL_PADDING;
 
 export function computeCellLayouts(
 	width: number,
@@ -50,16 +57,19 @@ export function computeCellLayouts(
 	const columns = getColumnCount(width);
 	const rows = Math.ceil(clips.length / columns);
 	const cellWidth = (width - CELL_PADDING) / columns;
-	const cellHeight = Math.min(
-		cellWidth + RING_MARGIN_TOP + RING_MARGIN_BOTTOM,
-		(height - CELL_PADDING) / rows,
+	const cellHeight = Math.max(
+		MIN_CELL_HEIGHT,
+		Math.min(
+			cellWidth + RING_MARGIN_TOP + RING_MARGIN_BOTTOM,
+			(height - CELL_PADDING) / rows,
+		),
 	);
 	const ringSize =
 		Math.min(
 			cellWidth - CELL_PADDING * 2,
 			cellHeight - RING_MARGIN_TOP - RING_MARGIN_BOTTOM - CELL_PADDING,
 		) / 2;
-	const outerRadius = Math.max(ringSize, 30);
+	const outerRadius = Math.max(ringSize, MIN_RADIUS);
 	const innerRadius = outerRadius * 0.55;
 
 	const layouts: CellLayout[] = [];
@@ -118,15 +128,21 @@ export function startRenderLoop(
 	window.addEventListener("resize", resize);
 
 	function render() {
-		const { width, height } = canvas.getBoundingClientRect();
-		ctx.clearRect(0, 0, width, height);
-
-		if (state.clips.length === 0) {
-			frameId = requestAnimationFrame(render);
-			return;
+		// Lay out against the visible area; the canvas itself may be taller and scroll.
+		const viewport = canvas.parentElement?.clientHeight ?? 0;
+		const width = canvas.getBoundingClientRect().width;
+		const layouts = computeCellLayouts(width, viewport, state.clips);
+		state.layouts = layouts;
+		const last = layouts[layouts.length - 1];
+		const height = Math.max(
+			viewport,
+			last ? last.cellY + last.cellHeight + CELL_PADDING / 2 : 0,
+		);
+		if (Math.abs(canvas.getBoundingClientRect().height - height) > 1) {
+			canvas.style.height = `${height}px`;
+			resize();
 		}
-
-		const layouts = computeCellLayouts(width, height, state.clips);
+		ctx.clearRect(0, 0, width, height);
 
 		for (let i = 0; i < state.clips.length; i++) {
 			const clip = state.clips[i];
