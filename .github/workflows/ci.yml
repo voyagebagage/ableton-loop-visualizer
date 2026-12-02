@@ -18,6 +18,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
       - run: bun run test
-      # GHSA-c475-qrg2-pj4r: basic-ftp via electrobun › proxy-agent; the app never opens FTP URLs.
+      # GHSA-c475-qrg2-pj4r: basic-ftp via electrobun › proxy-agent; the app never opens FTP URLs (#26).
+      # GHSA-ghv9-86vm-4v8m: Windows-only cross-spawn via electrobun › rcedit; fix pinned after Dec 6 (#29).
       - run: bun run audit
       - run: bun run build

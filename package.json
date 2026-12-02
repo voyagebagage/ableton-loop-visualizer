@@ -13,7 +13,7 @@
 		"deploy:web": "VITE_DEMO=1 vite build --outDir ../../dist-web --emptyOutDir && bunx wrangler@4.166.0 deploy --assets dist-web --name loop-view --compatibility-date 2026-11-01",
 		"check": "bun check --no-script",
 		"test": "bun test",
-		"audit": "bun audit --audit-level=high --ignore=GHSA-c475-qrg2-pj4r",
+		"audit": "bun audit --audit-level=high --ignore=GHSA-c475-qrg2-pj4r --ignore=GHSA-ghv9-86vm-4v8m",
 		"build:canary": "vite build && electrobun build --env=canary"
 	},
 	"dependencies": {
