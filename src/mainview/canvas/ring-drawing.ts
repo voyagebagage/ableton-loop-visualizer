@@ -163,9 +163,16 @@ function drawCenterLabel(
 	ctx.fillText(`${trackNumber}`, x, y);
 	if (barsLeft === undefined) return;
 	const bars = Math.ceil(barsLeft);
-	ctx.font = `${Math.max(10, fontSize * 0.4)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+	const label = `${bars} bar${bars === 1 ? "" : "s"} left`;
+	const font = (px: number) => `${px}px -apple-system, BlinkMacSystemFont, sans-serif`;
+	const px = Math.max(10, fontSize * 0.4);
+	ctx.font = font(px);
+	// Shrink to fit inside the ring's hole on small rings.
+	const maxWidth = innerRadius * 1.6;
+	const width = ctx.measureText(label).width;
+	if (width > maxWidth) ctx.font = font((px * maxWidth) / width);
 	ctx.fillStyle = "#aaaaaa";
-	ctx.fillText(`${bars} bar${bars === 1 ? "" : "s"} left`, x, y + fontSize * 0.75);
+	ctx.fillText(label, x, y + fontSize * 0.75);
 }
 
 function drawClipName(

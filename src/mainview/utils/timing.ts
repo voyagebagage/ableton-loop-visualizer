@@ -2,20 +2,16 @@ export function beatsTobars(beats: number, beatsPerBar: number = 4): number {
 	return beats / beatsPerBar;
 }
 
-// Beats into the loop. Live reports positions in clip time, so a loop that
-// starts at beat 4 is at 0 when the position reads 4. Positions before the
-// loop start (start marker < loop start) wrap instead of going negative.
-function loopOffset(clipPosition: number, loopLength: number, loopStart: number): number {
-	const offset = (clipPosition - loopStart) % loopLength;
-	return offset < 0 ? offset + loopLength : offset;
-}
-
+// Live reports positions in clip time: a loop from beat 4 to 12 starts when the
+// position reads 4. Before that (start marker < loop start) Live plays straight
+// on to loop_end, so the ring waits at 12 o'clock and the countdown runs to loop_end.
 export function clipPhase(
 	clipPosition: number,
 	loopLength: number,
 	loopStart: number = 0,
 ): number {
-	return loopOffset(clipPosition, loopLength, loopStart) / loopLength;
+	if (clipPosition < loopStart) return 0;
+	return ((clipPosition - loopStart) % loopLength) / loopLength;
 }
 
 export function remainingBars(
@@ -24,7 +20,12 @@ export function remainingBars(
 	loopStart: number = 0,
 	beatsPerBar: number = 4,
 ): number {
-	return (loopLength - loopOffset(clipPosition, loopLength, loopStart)) / beatsPerBar;
+	const loopEnd = loopStart + loopLength;
+	const beatsLeft =
+		clipPosition < loopStart
+			? loopEnd - clipPosition
+			: loopLength - ((clipPosition - loopStart) % loopLength);
+	return beatsLeft / beatsPerBar;
 }
 
 export function phaseToAngle(phase: number): number {

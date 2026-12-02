@@ -160,8 +160,10 @@ export function startRenderLoop(
 			ctx.fill();
 
 			const key = `${clip.trackIndex}-${clip.sceneIndex}`;
-			const position = state.positions.get(key) ?? 0;
-			const phase = clip.isActive
+			// No position yet (listener just started): don't invent one.
+			const position = state.positions.get(key);
+			const playing = clip.isActive && position !== undefined;
+			const phase = playing
 				? clipPhase(position, clip.loopLength, clip.loopStart)
 				: 0;
 
@@ -177,7 +179,7 @@ export function startRenderLoop(
 				trackNumber: clip.trackIndex + 1,
 				clipName: clip.name,
 				loopBars: clip.loopLength / 4,
-				barsLeft: clip.isActive
+				barsLeft: playing
 					? remainingBars(position, clip.loopLength, clip.loopStart)
 					: undefined,
 				isAudio: clip.isAudio,
