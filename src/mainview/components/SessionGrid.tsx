@@ -97,7 +97,7 @@ export default function SessionGrid() {
 				cleanupRender = startRenderLoop(canvasRef, state);
 			} else {
 				const mockState = createMockState();
-				shownState = mockState;
+				shownState = null; // demo rings are fake clip IDs; never send them to Live
 				const stopSimulation = simulatePlayback(mockState, 120);
 				const stopRender = startRenderLoop(canvasRef, mockState);
 				cleanupRender = () => {
