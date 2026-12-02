@@ -9,7 +9,7 @@ import {
 
 export default function App() {
 	onMount(() => {
-		if (!settings.isDemo) connectToAbleton(settings.wsUrl());
+		if (!settings.isDemo) connectToAbleton(settings.wsUrl(), settings);
 	});
 
 	onCleanup(() => {
@@ -27,6 +27,9 @@ export default function App() {
 					>
 						{settings.isDemo || transport.isPlaying() ? "▶" : "■"}
 					</span>
+					{settings.desktopPin && (
+						<span class="lan-pin">iPad PIN {settings.desktopPin}</span>
+					)}
 					{settings.isDemo ? (
 						<span class="connection-status demo">
 							Demo · not connected to Ableton

@@ -11,9 +11,15 @@ export interface WSClient {
 	offMessage: (handler: MessageHandler) => void;
 }
 
-const RECONNECT_DELAY = 2000;
+export interface PinAuth {
+	pin: () => string;
+	askPin: () => boolean;
+}
 
-export function createWSClient(url: string): WSClient {
+const RECONNECT_DELAY = 2000;
+const LOCKOUT_RETRY_DELAY = 61_000; // the bridge's lockout is 60s
+
+export function createWSClient(url: string, auth: PinAuth): WSClient {
 	let ws: WebSocket | null = null;
 	let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 	let shouldReconnect = false;
@@ -39,7 +45,7 @@ export function createWSClient(url: string): WSClient {
 	function openSocket() {
 		if (ws?.readyState === WebSocket.OPEN) return;
 
-		ws = new WebSocket(url);
+		ws = new WebSocket(`${url}/?pin=${encodeURIComponent(auth.pin())}`);
 
 		ws.onmessage = (event) => {
 			const msg = parseMessage(event.data);
@@ -50,10 +56,19 @@ export function createWSClient(url: string): WSClient {
 			}
 		};
 
-		ws.onclose = () => {
-			if (shouldReconnect) {
-				reconnectTimer = setTimeout(openSocket, RECONNECT_DELAY);
+		ws.onclose = (event) => {
+			if (!shouldReconnect) return;
+			// 4429: locked out, so wait it out instead of prompting in a loop.
+			if (event.code === 4429) {
+				reconnectTimer = setTimeout(openSocket, LOCKOUT_RETRY_DELAY);
+				return;
 			}
+			// 4401: missing or wrong PIN, so ask rather than retry into a lockout.
+			if (event.code === 4401 && !auth.askPin()) {
+				shouldReconnect = false;
+				return;
+			}
+			reconnectTimer = setTimeout(openSocket, RECONNECT_DELAY);
 		};
 
 		ws.onerror = () => {
