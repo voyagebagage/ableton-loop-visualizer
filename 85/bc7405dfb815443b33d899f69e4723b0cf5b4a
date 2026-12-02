@@ -1,0 +1,26 @@
+src/core.test.ts
+  s_f9e26d315fabb1::t_11fddd8c5ae010 11,73-80
+  s_f9e26d315fabb1::t_e044ba29905cf3 81
+src/mainview/canvas/renderer.ts
+  s_f9e26d315fabb1::t_404a12b0d58ed2 21-22,44-48,60-65,72,131-143,145
+src/mainview/app.css
+  s_f9e26d315fabb1::t_404a12b0d58ed2 24,91,93-97,99
+src/mainview/components/SessionGrid.tsx
+  s_f9e26d315fabb1::t_404a12b0d58ed2 19,62-63,65,96,100,118-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "85bc7405dfb815443b33d899f69e4723b0cf5b4a",
+  "prompts": {},
+  "sessions": {
+    "s_f9e26d315fabb1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d51abaa-c7e4-43a4-9751-8b6b11c9ff6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "voyagebagage <voyagebagageao@gmail.com>"
+    }
+  }
+}
