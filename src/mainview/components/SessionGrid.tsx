@@ -12,44 +12,44 @@ import { generatePlaceholderWaveform } from "../canvas/waveform-gen";
 import { session } from "../stores/session-store";
 import { transport } from "../stores/transport-store";
 import { positionBuffer } from "../bridge/position-buffer";
-import { cycleLoopLength } from "../bridge/clip-commands";
+import { cycleLoopLength, toggleClip } from "../bridge/clip-commands";
 
 export default function SessionGrid() {
 	let canvasRef!: HTMLCanvasElement;
 	let cleanupRender: (() => void) | null = null;
 
 	function buildLiveState(): RendererState {
-		const activeClips: ClipRenderData[] = [];
+		const clips: ClipRenderData[] = [];
+		// Every existing clip, in Session order; stopped ones render dimmed so they can be tapped.
+		const ordered = [...session.clips].sort(
+			(a, b) => a.trackIndex - b.trackIndex || a.sceneIndex - b.sceneIndex,
+		);
 
-		for (const track of session.tracks) {
-			if (track.playingSlotIndex < 0) continue;
-
-			const clip = session.clips.find(
-				(c) =>
-					c.trackIndex === track.index &&
-					c.sceneIndex === track.playingSlotIndex,
-			);
-			if (!clip) continue;
+		for (const clip of ordered) {
+			const track = session.tracks[clip.trackIndex];
+			if (!track) continue;
 			// Audio clips without warping report length=0 but still have valid
 			// loop_start/loop_end — fall back to the effective loop span.
+			// Empty slots never answer, so they stay at 0 and are skipped.
 			const loopLength = clip.loopEnd - clip.loopStart || clip.length;
 			if (loopLength <= 0) continue;
 
-			activeClips.push({
+			clips.push({
 				trackIndex: clip.trackIndex,
 				sceneIndex: clip.sceneIndex,
 				name: clip.name || track.name,
 				color: clip.color || track.color,
 				loopLength,
+				loopStart: clip.loopStart,
 				isAudio: clip.isAudio,
-				isActive: true,
+				isActive: track.playingSlotIndex === clip.sceneIndex,
 				waveform: generatePlaceholderWaveform(
 					clip.trackIndex * 1337 + clip.sceneIndex * 42,
 				),
 			});
 		}
 
-		return { clips: activeClips, positions: positionBuffer };
+		return { clips, positions: positionBuffer };
 	}
 
 	function handleCanvasClick(e: MouseEvent) {
@@ -62,7 +62,7 @@ export default function SessionGrid() {
 		const state = buildLiveState();
 		const layouts = computeCellLayouts(rect.width, rect.height, state.clips);
 
-		for (const cell of layouts) {
+		for (const [i, cell] of layouts.entries()) {
 			const pill = getPillHitRect(cell);
 			if (
 				x >= pill.x &&
@@ -71,6 +71,10 @@ export default function SessionGrid() {
 				y <= pill.y + pill.h
 			) {
 				cycleLoopLength(cell.trackIndex, cell.sceneIndex);
+				return;
+			}
+			if (Math.hypot(x - cell.cx, y - cell.cy) <= cell.outerRadius) {
+				toggleClip(cell.trackIndex, cell.sceneIndex, state.clips[i].isActive);
 				return;
 			}
 		}

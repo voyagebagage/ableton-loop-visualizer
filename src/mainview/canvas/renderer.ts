@@ -1,6 +1,7 @@
 import { drawRing, type RingConfig } from "./ring-drawing";
 import { generatePlaceholderWaveform } from "./waveform-gen";
 import { abletonColorToHex } from "../utils/color";
+import { clipPhase, remainingBars } from "../utils/timing";
 
 export interface ClipRenderData {
 	trackIndex: number;
@@ -8,6 +9,7 @@ export interface ClipRenderData {
 	name: string;
 	color: number;
 	loopLength: number;
+	loopStart: number;
 	isAudio: boolean;
 	isActive: boolean;
 	waveform: Float32Array;
@@ -144,7 +146,7 @@ export function startRenderLoop(
 			const key = `${clip.trackIndex}-${clip.sceneIndex}`;
 			const position = state.positions.get(key) ?? 0;
 			const phase = clip.isActive
-				? (position % clip.loopLength) / clip.loopLength
+				? clipPhase(position, clip.loopLength, clip.loopStart)
 				: 0;
 
 			const config: RingConfig = {
@@ -159,6 +161,9 @@ export function startRenderLoop(
 				trackNumber: clip.trackIndex + 1,
 				clipName: clip.name,
 				loopBars: clip.loopLength / 4,
+				barsLeft: clip.isActive
+					? remainingBars(position, clip.loopLength, clip.loopStart)
+					: undefined,
 				isAudio: clip.isAudio,
 			};
 
@@ -205,6 +210,7 @@ export function createMockState(): RendererState {
 		sceneIndex: 0,
 		color: ABLETON_COLORS[i % ABLETON_COLORS.length],
 		waveform: generatePlaceholderWaveform(i * 1337 + 42),
+		loopStart: 0,
 		...c,
 	}));
 

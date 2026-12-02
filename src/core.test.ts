@@ -30,6 +30,17 @@ test("timing: phase, bars remaining, beats to bars", () => {
 	expect(beatsTobars(8)).toBe(2);
 });
 
+test("timing: phase and countdown respect loop_start", () => {
+	// 8-beat loop from beat 4 to 12; Live reports positions in clip time.
+	expect(clipPhase(4, 8, 4)).toBe(0);
+	expect(clipPhase(8, 8, 4)).toBe(0.5);
+	expect(clipPhase(12, 8, 4)).toBe(0); // wrapped to the loop start
+	expect(remainingBars(8, 8, 4)).toBe(1); // 4 beats = 1 bar left
+	// Start marker before the loop: position 2 is 6 beats into the cycle, not negative.
+	expect(clipPhase(2, 8, 4)).toBe(0.75);
+	expect(remainingBars(2, 8, 4)).toBe(0.5);
+});
+
 test("color: Ableton int to hex/rgb, dimming", () => {
 	expect(abletonColorToHex(0xff5f00)).toBe("#ff5f00");
 	expect(abletonColorToHex(0x000a0b)).toBe("#000a0b");

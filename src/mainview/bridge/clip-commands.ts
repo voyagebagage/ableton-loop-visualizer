@@ -31,3 +31,8 @@ export function cycleLoopLength(trackIndex: number, sceneIndex: number): void {
 	sendOSC("/live/clip/get/loop_end", trackIndex, sceneIndex);
 	sendOSC("/live/clip/get/length", trackIndex, sceneIndex);
 }
+
+// Tap on a ring: stop it if it's playing, otherwise launch it.
+export function toggleClip(trackIndex: number, sceneIndex: number, isPlaying: boolean): void {
+	sendOSC(isPlaying ? "/live/clip/stop" : "/live/clip/fire", trackIndex, sceneIndex);
+}
