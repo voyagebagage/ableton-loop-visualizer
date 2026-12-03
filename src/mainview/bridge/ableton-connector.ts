@@ -28,7 +28,7 @@ let slotResyncTimer: ReturnType<typeof setInterval> | null = null;
 const SLOT_RESYNC_INTERVAL = 1500;
 
 export function connectToAbleton(wsUrl: string, auth: PinAuth) {
-	if (client) client.disconnect();
+	if (client) disconnectFromAbleton();
 	client = createWSClient(wsUrl, auth);
 	client.onMessage(enqueue);
 	client.connect();
@@ -47,6 +47,7 @@ export function disconnectFromAbleton() {
 		clearTimeout(bulkFallbackTimer);
 		bulkFallbackTimer = null;
 	}
+	pending = []; // replies from the closed connection must not start new queries
 	transport.setConnected(false);
 	clearPositions();
 	activePositionListeners.clear();
