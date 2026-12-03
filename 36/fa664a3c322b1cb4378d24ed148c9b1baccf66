@@ -1,0 +1,21 @@
+electrobun.config.ts
+  s_f9e26d315fabb1::t_6aebdc1162c3fe 26-28
+scripts/disable-app-nap.ts
+  s_f9e26d315fabb1::t_6ad41366568c41 1-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "36fa664a3c322b1cb4378d24ed148c9b1baccf66",
+  "prompts": {},
+  "sessions": {
+    "s_f9e26d315fabb1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d51abaa-c7e4-43a4-9751-8b6b11c9ff6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "voyagebagage <voyagebagageao@gmail.com>"
+    }
+  }
+}
