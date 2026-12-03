@@ -17,6 +17,8 @@ const BULK_FIELDS: Record<string, (value: string | number) => Partial<ClipData>>
 	"/live/track/get/clips/length": (value) => ({ length: value as number }),
 	"/live/track/get/clips/color": (value) => ({ color: value as number }),
 };
+const BULK_FALLBACK_MS = 2000;
+const tracksWithNames = new Set<number>();
 
 let client: WSClient | null = null;
 const activePositionListeners = new Set<string>();
@@ -123,7 +125,7 @@ function handleMessage(msg: OSCMessage) {
 		setTrackCount(session.numTracks, numScenes);
 		if (session.numTracks > 0) {
 			initClips(session.numTracks, numScenes);
-			queryClipData(session.numTracks);
+			queryClipData(session.numTracks, numScenes);
 		}
 		return;
 	}
@@ -194,11 +196,17 @@ function handleMessage(msg: OSCMessage) {
 	const toClip = BULK_FIELDS[address];
 	if (toClip && args.length >= 1) {
 		const trackIndex = args[0] as number;
+		const isName = address.endsWith("/name");
+		if (isName) tracksWithNames.add(trackIndex);
 		args.slice(1).forEach((value, sceneIndex) => {
-			if (value === null) return;
+			if (value === null) {
+				// Empty slot: forget a clip that was deleted since the last load.
+				if (isName) setClip(trackIndex, sceneIndex, { name: "", length: 0, loopStart: 0, loopEnd: 0 });
+				return;
+			}
 			setClip(trackIndex, sceneIndex, toClip(value));
 			// Only real clips need their loop span; name comes once per clip.
-			if (address.endsWith("/name")) {
+			if (isName) {
 				sendOSC("/live/clip/get/loop_start", trackIndex, sceneIndex);
 				sendOSC("/live/clip/get/loop_end", trackIndex, sceneIndex);
 				sendOSC("/live/clip/get/is_audio_clip", trackIndex, sceneIndex);
@@ -260,10 +268,19 @@ function queryTrackData(numTracks: number) {
 
 // One reply per track lists every slot (nil = empty), so the whole set shows up
 // at once instead of after 7 queries per slot.
-function queryClipData(numTracks: number) {
+function queryClipData(numTracks: number, numScenes: number) {
+	tracksWithNames.clear();
 	for (let t = 0; t < numTracks; t++) {
 		for (const address of Object.keys(BULK_FIELDS)) sendOSC(address, t);
 	}
+	// A track with many long clip names can exceed macOS's ~9 KB UDP limit and
+	// AbletonOSC drops the whole reply; ask those tracks slot by slot instead.
+	setTimeout(() => {
+		for (let t = 0; t < numTracks; t++) {
+			if (tracksWithNames.has(t)) continue;
+			for (let s = 0; s < numScenes; s++) queryClipMetadata(t, s);
+		}
+	}, BULK_FALLBACK_MS);
 }
 
 function queryClipMetadata(trackIndex: number, sceneIndex: number) {
