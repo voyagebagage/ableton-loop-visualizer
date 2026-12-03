@@ -23,4 +23,7 @@ export default {
 			bundleCEF: false,
 		},
 	},
+	scripts: {
+		postBuild: "scripts/disable-app-nap.ts",
+	},
 } satisfies ElectrobunConfig;
