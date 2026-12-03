@@ -46,6 +46,7 @@ const MIN_RADIUS = 30;
 // would overlap, so the grid grows taller and scrolls instead.
 const MIN_CELL_HEIGHT =
 	MIN_RADIUS * 2 + RING_MARGIN_TOP + RING_MARGIN_BOTTOM + CELL_PADDING;
+const MIN_CELL_WIDTH = MIN_RADIUS * 2 + CELL_PADDING * 2;
 
 export function computeCellLayouts(
 	width: number,
@@ -54,9 +55,15 @@ export function computeCellLayouts(
 ): CellLayout[] {
 	if (clips.length === 0) return [];
 
-	const columns = getColumnCount(width);
-	const rows = Math.ceil(clips.length / columns);
-	const cellWidth = (width - CELL_PADDING) / columns;
+	// Session View: one column per track, one row per scene (only those with clips).
+	const tracks = [...new Set(clips.map((c) => c.trackIndex))].sort((a, b) => a - b);
+	const scenes = [...new Set(clips.map((c) => c.sceneIndex))].sort((a, b) => a - b);
+	const rows = scenes.length;
+	// Few tracks don't blow rings up to full width; many tracks scroll sideways.
+	const cellWidth = Math.max(
+		MIN_CELL_WIDTH,
+		(width - CELL_PADDING) / Math.max(tracks.length, getColumnCount(width)),
+	);
 	const cellHeight = Math.max(
 		MIN_CELL_HEIGHT,
 		Math.min(
@@ -75,8 +82,8 @@ export function computeCellLayouts(
 	const layouts: CellLayout[] = [];
 	for (let i = 0; i < clips.length; i++) {
 		const clip = clips[i];
-		const col = i % columns;
-		const row = Math.floor(i / columns);
+		const col = tracks.indexOf(clip.trackIndex);
+		const row = scenes.indexOf(clip.sceneIndex);
 		const cellX = CELL_PADDING / 2 + col * cellWidth;
 		const cellY = CELL_PADDING / 2 + row * cellHeight;
 		layouts.push({
@@ -128,17 +135,20 @@ export function startRenderLoop(
 	window.addEventListener("resize", resize);
 
 	function render() {
-		// Lay out against the visible area; the canvas itself may be taller and scroll.
-		const viewport = canvas.parentElement?.clientHeight ?? 0;
-		const width = canvas.getBoundingClientRect().width;
-		const layouts = computeCellLayouts(width, viewport, state.clips);
+		// Lay out against the visible area; the canvas grows past it and scrolls.
+		const viewW = canvas.parentElement?.clientWidth ?? 0;
+		const viewH = canvas.parentElement?.clientHeight ?? 0;
+		const layouts = computeCellLayouts(viewW, viewH, state.clips);
 		state.layouts = layouts;
-		const last = layouts[layouts.length - 1];
-		const height = Math.max(
-			viewport,
-			last ? last.cellY + last.cellHeight + CELL_PADDING / 2 : 0,
-		);
-		if (Math.abs(canvas.getBoundingClientRect().height - height) > 1) {
+		let width = viewW;
+		let height = viewH;
+		for (const l of layouts) {
+			width = Math.max(width, l.cellX + l.cellWidth + CELL_PADDING / 2);
+			height = Math.max(height, l.cellY + l.cellHeight + CELL_PADDING / 2);
+		}
+		const rect = canvas.getBoundingClientRect();
+		if (Math.abs(rect.width - width) > 1 || Math.abs(rect.height - height) > 1) {
+			canvas.style.width = `${width}px`;
 			canvas.style.height = `${height}px`;
 			resize();
 		}
@@ -219,13 +229,13 @@ export function createMockState(): RendererState {
 		{ name: "Bass Loop", loopLength: 8, isAudio: false, isActive: true },
 		{ name: "Keys Pad", loopLength: 32, isAudio: true, isActive: true },
 		{ name: "Vox Chop", loopLength: 4, isAudio: true, isActive: true },
-		{ name: "Synth Lead", loopLength: 16, isAudio: false, isActive: true },
+		{ name: "Synth Lead", loopLength: 16, isAudio: false, isActive: false },
 		{ name: "Hi-Hats", loopLength: 4, isAudio: false, isActive: false },
 		{ name: "FX Riser", loopLength: 8, isAudio: true, isActive: false },
-		{ name: "Sub Bass", loopLength: 16, isAudio: false, isActive: true },
+		{ name: "Sub Bass", loopLength: 16, isAudio: false, isActive: false },
 	].map((c, i) => ({
-		trackIndex: i,
-		sceneIndex: 0,
+		trackIndex: i % 4,
+		sceneIndex: Math.floor(i / 4),
 		color: ABLETON_COLORS[i % ABLETON_COLORS.length],
 		waveform: generatePlaceholderWaveform(i * 1337 + 42),
 		loopStart: 0,

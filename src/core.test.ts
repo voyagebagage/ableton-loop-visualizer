@@ -71,6 +71,17 @@ test("PIN gate: accepts the PIN, locks an IP out after 5 wrong tries", () => {
 	expect(check("a", "é")).toBe("wrong"); // multibyte input must not throw
 });
 
+test("grid: Session View layout, one column per track, one row per scene", () => {
+	const at = (t: number, s: number) => ({ trackIndex: t, sceneIndex: s }) as ClipRenderData;
+	// Track 4 has no clips and scene 2 is empty: neither gets a column or row.
+	const [beat, noHihat, bass, lead] = computeCellLayouts(1200, 800, [at(0, 0), at(0, 1), at(1, 0), at(2, 3)]);
+	expect(noHihat.cx).toBe(beat.cx); // same track → same column
+	expect(noHihat.cy).toBeGreaterThan(beat.cy); // next scene → row below
+	expect(bass.cy).toBe(beat.cy); // same scene → same row
+	expect(bass.cx).toBeGreaterThan(beat.cx);
+	expect(lead.cy).toBe(noHihat.cy + (noHihat.cy - beat.cy)); // scene 3 is the 3rd row
+});
+
 test("grid: 64 clips on 900×600 never overlap rings or pills between cells", () => {
 	const clips = Array.from({ length: 64 }, (_, i) => ({ trackIndex: i % 8, sceneIndex: i >> 3 }) as ClipRenderData);
 	for (const cell of computeCellLayouts(900, 600, clips)) {
