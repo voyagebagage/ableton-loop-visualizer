@@ -19,6 +19,7 @@ const BULK_FIELDS: Record<string, (value: string | number) => Partial<ClipData>>
 };
 const BULK_FALLBACK_MS = 2000;
 const tracksWithNames = new Set<number>();
+let bulkFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
 let client: WSClient | null = null;
 const activePositionListeners = new Set<string>();
@@ -41,6 +42,10 @@ export function disconnectFromAbleton() {
 	if (slotResyncTimer) {
 		clearInterval(slotResyncTimer);
 		slotResyncTimer = null;
+	}
+	if (bulkFallbackTimer) {
+		clearTimeout(bulkFallbackTimer);
+		bulkFallbackTimer = null;
 	}
 	transport.setConnected(false);
 	clearPositions();
@@ -201,7 +206,7 @@ function handleMessage(msg: OSCMessage) {
 		args.slice(1).forEach((value, sceneIndex) => {
 			if (value === null) {
 				// Empty slot: forget a clip that was deleted since the last load.
-				if (isName) setClip(trackIndex, sceneIndex, { name: "", length: 0, loopStart: 0, loopEnd: 0 });
+				setClip(trackIndex, sceneIndex, { name: "", length: 0, loopStart: 0, loopEnd: 0 });
 				return;
 			}
 			setClip(trackIndex, sceneIndex, toClip(value));
@@ -275,7 +280,9 @@ function queryClipData(numTracks: number, numScenes: number) {
 	}
 	// A track with many long clip names can exceed macOS's ~9 KB UDP limit and
 	// AbletonOSC drops the whole reply; ask those tracks slot by slot instead.
-	setTimeout(() => {
+	if (bulkFallbackTimer) clearTimeout(bulkFallbackTimer);
+	bulkFallbackTimer = setTimeout(() => {
+		bulkFallbackTimer = null;
 		for (let t = 0; t < numTracks; t++) {
 			if (tracksWithNames.has(t)) continue;
 			for (let s = 0; s < numScenes; s++) queryClipMetadata(t, s);
