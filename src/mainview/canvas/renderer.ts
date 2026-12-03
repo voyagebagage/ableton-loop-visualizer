@@ -116,28 +116,29 @@ export function getPillHitRect(cell: CellLayout): {
 	};
 }
 
+// The canvas stays window-sized under a transparent scroller whose spacer has
+// the grid's full size; each frame draws only the cells inside the scrolled view.
+// A canvas as big as a large set would blow past iPad Safari's canvas limit and
+// redraw hundreds of off-screen rings every frame.
 export function startRenderLoop(
 	canvas: HTMLCanvasElement,
 	state: RendererState,
+	scroller: HTMLElement,
 ) {
 	const ctx = canvas.getContext("2d")!;
+	const spacer = scroller.firstElementChild as HTMLElement;
 	let frameId: number;
 
-	function resize() {
+	function render() {
 		const dpr = window.devicePixelRatio || 1;
 		const rect = canvas.getBoundingClientRect();
-		canvas.width = rect.width * dpr;
-		canvas.height = rect.height * dpr;
-		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-	}
+		if (canvas.width !== Math.round(rect.width * dpr) || canvas.height !== Math.round(rect.height * dpr)) {
+			canvas.width = Math.round(rect.width * dpr);
+			canvas.height = Math.round(rect.height * dpr);
+		}
 
-	resize();
-	window.addEventListener("resize", resize);
-
-	function render() {
-		// Lay out against the visible area; the canvas grows past it and scrolls.
-		const viewW = canvas.parentElement?.clientWidth ?? 0;
-		const viewH = canvas.parentElement?.clientHeight ?? 0;
+		const viewW = scroller.clientWidth;
+		const viewH = scroller.clientHeight;
 		const layouts = computeCellLayouts(viewW, viewH, state.clips);
 		state.layouts = layouts;
 		let width = viewW;
@@ -146,17 +147,24 @@ export function startRenderLoop(
 			width = Math.max(width, l.cellX + l.cellWidth + CELL_PADDING / 2);
 			height = Math.max(height, l.cellY + l.cellHeight + CELL_PADDING / 2);
 		}
-		const rect = canvas.getBoundingClientRect();
-		if (Math.abs(rect.width - width) > 1 || Math.abs(rect.height - height) > 1) {
-			canvas.style.width = `${width}px`;
-			canvas.style.height = `${height}px`;
-			resize();
-		}
-		ctx.clearRect(0, 0, width, height);
+		if (spacer.offsetWidth !== Math.round(width)) spacer.style.width = `${Math.round(width)}px`;
+		if (spacer.offsetHeight !== Math.round(height)) spacer.style.height = `${Math.round(height)}px`;
+
+		const sx = scroller.scrollLeft;
+		const sy = scroller.scrollTop;
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		ctx.clearRect(0, 0, rect.width, rect.height);
+		ctx.setTransform(dpr, 0, 0, dpr, -sx * dpr, -sy * dpr);
 
 		for (let i = 0; i < state.clips.length; i++) {
 			const clip = state.clips[i];
 			const layout = layouts[i];
+			const offScreen =
+				layout.cellX + layout.cellWidth < sx ||
+				layout.cellX > sx + viewW ||
+				layout.cellY + layout.cellHeight < sy ||
+				layout.cellY > sy + viewH;
+			if (offScreen) continue;
 
 			ctx.beginPath();
 			ctx.roundRect(
@@ -203,10 +211,7 @@ export function startRenderLoop(
 
 	frameId = requestAnimationFrame(render);
 
-	return () => {
-		cancelAnimationFrame(frameId);
-		window.removeEventListener("resize", resize);
-	};
+	return () => cancelAnimationFrame(frameId);
 }
 
 function getColumnCount(width: number): number {

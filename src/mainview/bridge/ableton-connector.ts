@@ -1,3 +1,4 @@
+import { batch } from "solid-js";
 import { createWSClient, type PinAuth, type WSClient } from "./ws-client";
 import { setPosition, clearPositions } from "./position-buffer";
 import { transport } from "../stores/transport-store";
@@ -20,7 +21,7 @@ const SLOT_RESYNC_INTERVAL = 1500;
 export function connectToAbleton(wsUrl: string, auth: PinAuth) {
 	if (client) client.disconnect();
 	client = createWSClient(wsUrl, auth);
-	client.onMessage(handleMessage);
+	client.onMessage(enqueue);
 	client.connect();
 }
 
@@ -36,6 +37,27 @@ export function disconnectFromAbleton() {
 	transport.setConnected(false);
 	clearPositions();
 	activePositionListeners.clear();
+}
+
+// Loading a big set is thousands of replies; applying them one by one re-ran
+// the grid after each. Queue them and apply each burst in one store batch.
+let pending: OSCMessage[] = [];
+let flushScheduled = false;
+
+function enqueue(msg: OSCMessage) {
+	pending.push(msg);
+	if (flushScheduled) return;
+	flushScheduled = true;
+	setTimeout(flush, 0);
+}
+
+function flush() {
+	flushScheduled = false;
+	const messages = pending;
+	pending = [];
+	batch(() => {
+		for (const msg of messages) handleMessage(msg);
+	});
 }
 
 // AbletonOSC's playing_slot_index listener doesn't reliably fire when a clip
