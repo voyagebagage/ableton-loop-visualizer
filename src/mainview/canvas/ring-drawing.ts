@@ -17,6 +17,7 @@ export interface RingConfig {
 	trackNumber: number;
 	clipName: string;
 	loopBars: number;
+	barsLeft?: number;
 	isAudio: boolean;
 }
 
@@ -33,6 +34,7 @@ export function drawRing(ctx: CanvasRenderingContext2D, ring: RingConfig) {
 		trackNumber,
 		clipName,
 		loopBars,
+		barsLeft,
 		isAudio,
 	} = ring;
 
@@ -53,7 +55,7 @@ export function drawRing(ctx: CanvasRenderingContext2D, ring: RingConfig) {
 		drawPlayhead(ctx, x, y, outerRadius, innerRadius, phase);
 	}
 
-	drawCenterLabel(ctx, x, y, innerRadius, trackNumber, color, isActive);
+	drawCenterLabel(ctx, x, y, innerRadius, trackNumber, color, isActive, barsLeft);
 	drawClipName(ctx, x, y, outerRadius, clipName, color);
 	drawLoopLengthPill(ctx, x, y, outerRadius, loopBars);
 	drawTypeBadge(ctx, x, y, outerRadius, isAudio);
@@ -151,6 +153,7 @@ function drawCenterLabel(
 	trackNumber: number,
 	color: string,
 	isActive: boolean,
+	barsLeft?: number,
 ) {
 	const fontSize = Math.max(14, innerRadius * 0.5);
 	ctx.font = `500 ${fontSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
@@ -158,6 +161,18 @@ function drawCenterLabel(
 	ctx.textBaseline = "middle";
 	ctx.fillStyle = isActive ? color : "#666666";
 	ctx.fillText(`${trackNumber}`, x, y);
+	if (barsLeft === undefined) return;
+	const bars = Math.ceil(barsLeft);
+	const label = `${bars} bar${bars === 1 ? "" : "s"} left`;
+	const font = (px: number) => `${px}px -apple-system, BlinkMacSystemFont, sans-serif`;
+	const px = Math.max(10, fontSize * 0.4);
+	ctx.font = font(px);
+	// Shrink to fit inside the ring's hole on small rings.
+	const maxWidth = innerRadius * 1.6;
+	const width = ctx.measureText(label).width;
+	if (width > maxWidth) ctx.font = font((px * maxWidth) / width);
+	ctx.fillStyle = "#aaaaaa";
+	ctx.fillText(label, x, y + fontSize * 0.75);
 }
 
 function drawClipName(

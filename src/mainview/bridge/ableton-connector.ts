@@ -1,3 +1,4 @@
+import { batch } from "solid-js";
 import { createWSClient, type PinAuth, type WSClient } from "./ws-client";
 import { setPosition, clearPositions } from "./position-buffer";
 import { transport } from "../stores/transport-store";
@@ -9,7 +10,16 @@ import {
 	initClips,
 	session,
 } from "../stores/session-store";
-import type { OSCMessage } from "../types";
+import type { ClipData, OSCMessage } from "../types";
+
+const BULK_FIELDS: Record<string, (value: string | number) => Partial<ClipData>> = {
+	"/live/track/get/clips/name": (value) => ({ name: value as string }),
+	"/live/track/get/clips/length": (value) => ({ length: value as number }),
+	"/live/track/get/clips/color": (value) => ({ color: value as number }),
+};
+const BULK_FALLBACK_MS = 2000;
+const tracksWithNames = new Set<number>();
+let bulkFallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
 let client: WSClient | null = null;
 const activePositionListeners = new Set<string>();
@@ -18,9 +28,9 @@ let slotResyncTimer: ReturnType<typeof setInterval> | null = null;
 const SLOT_RESYNC_INTERVAL = 1500;
 
 export function connectToAbleton(wsUrl: string, auth: PinAuth) {
-	if (client) client.disconnect();
+	if (client) disconnectFromAbleton();
 	client = createWSClient(wsUrl, auth);
-	client.onMessage(handleMessage);
+	client.onMessage(enqueue);
 	client.connect();
 }
 
@@ -33,9 +43,35 @@ export function disconnectFromAbleton() {
 		clearInterval(slotResyncTimer);
 		slotResyncTimer = null;
 	}
+	if (bulkFallbackTimer) {
+		clearTimeout(bulkFallbackTimer);
+		bulkFallbackTimer = null;
+	}
+	pending = []; // replies from the closed connection must not start new queries
 	transport.setConnected(false);
 	clearPositions();
 	activePositionListeners.clear();
+}
+
+// Loading a big set is thousands of replies; applying them one by one re-ran
+// the grid after each. Queue them and apply each burst in one store batch.
+let pending: OSCMessage[] = [];
+let flushScheduled = false;
+
+function enqueue(msg: OSCMessage) {
+	pending.push(msg);
+	if (flushScheduled) return;
+	flushScheduled = true;
+	setTimeout(flush, 0);
+}
+
+function flush() {
+	flushScheduled = false;
+	const messages = pending;
+	pending = [];
+	batch(() => {
+		for (const msg of messages) handleMessage(msg);
+	});
 }
 
 // AbletonOSC's playing_slot_index listener doesn't reliably fire when a clip
@@ -163,6 +199,28 @@ function handleMessage(msg: OSCMessage) {
 		return;
 	}
 
+	const toClip = BULK_FIELDS[address];
+	if (toClip && args.length >= 1) {
+		const trackIndex = args[0] as number;
+		const isName = address.endsWith("/name");
+		if (isName) tracksWithNames.add(trackIndex);
+		args.slice(1).forEach((value, sceneIndex) => {
+			if (value === null) {
+				// Empty slot: forget a clip that was deleted since the last load.
+				setClip(trackIndex, sceneIndex, { name: "", length: 0, loopStart: 0, loopEnd: 0 });
+				return;
+			}
+			setClip(trackIndex, sceneIndex, toClip(value));
+			// Only real clips need their loop span; name comes once per clip.
+			if (isName) {
+				sendOSC("/live/clip/get/loop_start", trackIndex, sceneIndex);
+				sendOSC("/live/clip/get/loop_end", trackIndex, sceneIndex);
+				sendOSC("/live/clip/get/is_audio_clip", trackIndex, sceneIndex);
+			}
+		});
+		return;
+	}
+
 	if (address === "/live/clip/get/playing_position" && args.length >= 3) {
 		setPosition(args[0] as number, args[1] as number, args[2] as number);
 		return;
@@ -214,18 +272,23 @@ function queryTrackData(numTracks: number) {
 	}
 }
 
+// One reply per track lists every slot (nil = empty), so the whole set shows up
+// at once instead of after 7 queries per slot.
 function queryClipData(numTracks: number, numScenes: number) {
+	tracksWithNames.clear();
 	for (let t = 0; t < numTracks; t++) {
-		for (let s = 0; s < numScenes; s++) {
-			sendOSC("/live/clip/get/name", t, s);
-			sendOSC("/live/clip/get/color", t, s);
-			sendOSC("/live/clip/get/length", t, s);
-			sendOSC("/live/clip/get/loop_start", t, s);
-			sendOSC("/live/clip/get/loop_end", t, s);
-			sendOSC("/live/clip/get/is_audio_clip", t, s);
-			sendOSC("/live/clip/get/is_midi_clip", t, s);
-		}
+		for (const address of Object.keys(BULK_FIELDS)) sendOSC(address, t);
 	}
+	// A track with many long clip names can exceed macOS's ~9 KB UDP limit and
+	// AbletonOSC drops the whole reply; ask those tracks slot by slot instead.
+	if (bulkFallbackTimer) clearTimeout(bulkFallbackTimer);
+	bulkFallbackTimer = setTimeout(() => {
+		bulkFallbackTimer = null;
+		for (let t = 0; t < numTracks; t++) {
+			if (tracksWithNames.has(t)) continue;
+			for (let s = 0; s < numScenes; s++) queryClipMetadata(t, s);
+		}
+	}, BULK_FALLBACK_MS);
 }
 
 function queryClipMetadata(trackIndex: number, sceneIndex: number) {

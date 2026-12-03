@@ -25,6 +25,6 @@ export interface TransportState {
 
 export interface OSCMessage {
 	address: string;
-	args: (string | number)[];
+	args: (string | number | null)[];
 	ts: number;
 }
