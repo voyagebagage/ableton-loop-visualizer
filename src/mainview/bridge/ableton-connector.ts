@@ -10,7 +10,13 @@ import {
 	initClips,
 	session,
 } from "../stores/session-store";
-import type { OSCMessage } from "../types";
+import type { ClipData, OSCMessage } from "../types";
+
+const BULK_FIELDS: Record<string, (value: string | number) => Partial<ClipData>> = {
+	"/live/track/get/clips/name": (value) => ({ name: value as string }),
+	"/live/track/get/clips/length": (value) => ({ length: value as number }),
+	"/live/track/get/clips/color": (value) => ({ color: value as number }),
+};
 
 let client: WSClient | null = null;
 const activePositionListeners = new Set<string>();
@@ -117,7 +123,7 @@ function handleMessage(msg: OSCMessage) {
 		setTrackCount(session.numTracks, numScenes);
 		if (session.numTracks > 0) {
 			initClips(session.numTracks, numScenes);
-			queryClipData(session.numTracks, numScenes);
+			queryClipData(session.numTracks);
 		}
 		return;
 	}
@@ -185,6 +191,22 @@ function handleMessage(msg: OSCMessage) {
 		return;
 	}
 
+	const toClip = BULK_FIELDS[address];
+	if (toClip && args.length >= 1) {
+		const trackIndex = args[0] as number;
+		args.slice(1).forEach((value, sceneIndex) => {
+			if (value === null) return;
+			setClip(trackIndex, sceneIndex, toClip(value));
+			// Only real clips need their loop span; name comes once per clip.
+			if (address.endsWith("/name")) {
+				sendOSC("/live/clip/get/loop_start", trackIndex, sceneIndex);
+				sendOSC("/live/clip/get/loop_end", trackIndex, sceneIndex);
+				sendOSC("/live/clip/get/is_audio_clip", trackIndex, sceneIndex);
+			}
+		});
+		return;
+	}
+
 	if (address === "/live/clip/get/playing_position" && args.length >= 3) {
 		setPosition(args[0] as number, args[1] as number, args[2] as number);
 		return;
@@ -236,17 +258,11 @@ function queryTrackData(numTracks: number) {
 	}
 }
 
-function queryClipData(numTracks: number, numScenes: number) {
+// One reply per track lists every slot (nil = empty), so the whole set shows up
+// at once instead of after 7 queries per slot.
+function queryClipData(numTracks: number) {
 	for (let t = 0; t < numTracks; t++) {
-		for (let s = 0; s < numScenes; s++) {
-			sendOSC("/live/clip/get/name", t, s);
-			sendOSC("/live/clip/get/color", t, s);
-			sendOSC("/live/clip/get/length", t, s);
-			sendOSC("/live/clip/get/loop_start", t, s);
-			sendOSC("/live/clip/get/loop_end", t, s);
-			sendOSC("/live/clip/get/is_audio_clip", t, s);
-			sendOSC("/live/clip/get/is_midi_clip", t, s);
-		}
+		for (const address of Object.keys(BULK_FIELDS)) sendOSC(address, t);
 	}
 }
 

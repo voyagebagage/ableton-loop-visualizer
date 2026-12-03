@@ -6,7 +6,8 @@ export interface OSCMessage {
 	args: OSCArg[];
 }
 
-export type OSCArg = number | string | Uint8Array;
+// null is OSC nil: AbletonOSC sends it for empty clip slots in bulk replies.
+export type OSCArg = number | string | Uint8Array | null;
 
 // --- Encoding ---
 
@@ -17,6 +18,7 @@ export function encodeOSC(msg: OSCMessage): Uint8Array {
 
 	const argBuffers: Uint8Array[] = [];
 	for (const arg of msg.args) {
+		if (arg === null) continue;
 		if (typeof arg === "number") {
 			if (Number.isInteger(arg)) {
 				argBuffers.push(encodeInt32(arg));
@@ -50,6 +52,7 @@ export function encodeOSC(msg: OSCMessage): Uint8Array {
 }
 
 function argTypeTag(arg: OSCArg): string {
+	if (arg === null) return "N";
 	if (typeof arg === "number") {
 		return Number.isInteger(arg) ? "i" : "f";
 	}
@@ -159,6 +162,8 @@ export function decodeOSC(data: Uint8Array): OSCMessage {
 				args.push(0);
 				break;
 			case "N":
+				// Keep the slot: dropping it would shift every later argument.
+				args.push(null);
 				break;
 			default:
 				// Unknown type tag — skip

@@ -20,6 +20,12 @@ test("OSC encode/decode round-trips ints, floats, strings and blobs", () => {
 	expect(decoded.args).toEqual(msg.args);
 });
 
+test("OSC nil keeps its place, so bulk clip replies map to the right scene", () => {
+	// Live's per-track reply: track 1, scene 0 empty, scene 1 "Beat", scene 2 empty, scene 3 "Bass".
+	const msg = { address: "/live/track/get/clips/name", args: [1, null, "Beat", null, "Bass"] };
+	expect(decodeOSC(encodeOSC(msg)).args).toEqual(msg.args);
+});
+
 test("OSC packets are 4-byte aligned", () => {
 	expect(encodeOSC({ address: "/live/test", args: ["ok"] }).length % 4).toBe(0);
 });

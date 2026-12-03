@@ -41,7 +41,7 @@ export function createOSCBridge(config: BridgeConfig): OSCBridge {
 		}
 	}
 
-	function handleOSCMessage(msg: { address: string; args: (number | string | Uint8Array)[] }) {
+	function handleOSCMessage(msg: { address: string; args: (number | string | Uint8Array | null)[] }) {
 		lastOSCResponse = Date.now();
 
 		if (!connected) {
