@@ -1,0 +1,23 @@
+src/core.test.ts
+  s_f9e26d315fabb1::t_39c128b190c9f0 74-84
+src/mainview/app.css
+  s_f9e26d315fabb1::t_39c128b190c9f0 94
+src/mainview/canvas/renderer.ts
+  s_f9e26d315fabb1::t_39c128b190c9f0 49,58-66,85-86,138-141,143-151,232,235,237-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bf2d2d96d4d0213a6e6ea102397288863aea429b",
+  "prompts": {},
+  "sessions": {
+    "s_f9e26d315fabb1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d51abaa-c7e4-43a4-9751-8b6b11c9ff6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "voyagebagage <voyagebagageao@gmail.com>"
+    }
+  }
+}
