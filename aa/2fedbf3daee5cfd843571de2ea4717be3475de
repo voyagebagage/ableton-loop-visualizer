@@ -1,0 +1,27 @@
+src/mainview/canvas/renderer.ts
+  s_f9e26d315fabb1::t_d5efea84466d7a 119-122,126,129,132,135-138,140-141,150-157,162-167,214
+src/mainview/bridge/ableton-connector.ts
+  s_f9e26d315fabb1::t_f0c9b20e313f6b 1,24,42-61
+  s_f9e26d315fabb1::t_7b2d5bd2e85199 62
+src/mainview/components/SessionGrid.tsx
+  s_f9e26d315fabb1::t_f0c9b20e313f6b 1,21-23,25-35,60,64,95-98,100,102-103,105-107,113-114
+  s_f9e26d315fabb1::t_d5efea84466d7a 18,70-72,115,120,136-140
+src/mainview/app.css
+  s_f9e26d315fabb1::t_d5efea84466d7a 91-92,97-100,103-105,108-111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa2fedbf3daee5cfd843571de2ea4717be3475de",
+  "prompts": {},
+  "sessions": {
+    "s_f9e26d315fabb1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6d51abaa-c7e4-43a4-9751-8b6b11c9ff6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "voyagebagage <voyagebagageao@gmail.com>"
+    }
+  }
+}
